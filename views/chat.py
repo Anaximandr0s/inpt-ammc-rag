@@ -126,6 +126,9 @@ def show_agent_answer(result):
                     url = source["source_url"] or ""
                     title = f"[{source['title']}]({url}#page={source['pages'][0]})" if url.startswith("https://") else source["title"]
                     st.markdown(f"**[{n}]** {title}  \n:gray[{source['issuer'] or 'AMMC'} · {source_line(source)}]")
+                elif source["kind"] == "profile":
+                    day = f"  \n:gray[Relevée le {source['at']:%d/%m/%Y}]" if source["at"] else ""
+                    st.markdown(f"**[{n}]** Fiche AMMC de {source['issuer']}{day}")
                 else:
                     used = " · ".join(f"{label} : {', '.join(map(str, value)) if isinstance(value, list) else value}"
                                       for label, value in source["filters"].items()) or "aucun"

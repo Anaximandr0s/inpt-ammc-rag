@@ -12,3 +12,6 @@ __pycache__/
 # Documents AMMC : non redistribuables sans autorisation
 data/
 *.zip
+# Notes de travail
+docs/
+*.pdf
