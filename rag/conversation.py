@@ -6,7 +6,7 @@ V2 : router → (chitchat : le LLM répond sans chercher) ou (clarify : demander
 from time import perf_counter
 from rag.generation import chat_answer, rag_answer, ABSTAIN
 from rag.router import route_message
-from rag.amounts import unverified_amounts
+from rag.amounts import source_texts, unverified_amounts
 from rag.citations import check_citations, is_abstention
 from rag.tracing import observe, log_step, current_trace_url
 
@@ -55,7 +55,7 @@ def rag_turn(question, history, retriever, llm, top_k=5, mode="dense", filters=N
         after_search = perf_counter()
         answer, answer_usage = rag_answer(decision["query"], hits, llm)
         cited, invalid = check_citations(answer, len(hits))
-        unverified = unverified_amounts(answer, {n: hit["text"] for n, hit in enumerate(hits, 1)})
+        unverified = unverified_amounts(answer, source_texts(hits))
     end = perf_counter()
 
     searched = decision["route"] in ("question", "followup")

@@ -5,7 +5,7 @@ from datetime import date
 from time import perf_counter
 from types import SimpleNamespace
 from groq import APIError
-from rag.amounts import unverified_amounts
+from rag.amounts import source_texts, unverified_amounts
 from rag.citations import check_citations
 from rag.tools import FUNCTIONS, TOOLS
 from rag.tracing import current_trace_url, log_step, observe
@@ -98,8 +98,7 @@ def agent_turn(question, history, db, retriever, llm, filters=None, mode="dense"
     if not answer:
         answer, problem = "Je n'ai pas pu terminer cette recherche.", problem or "Réponse vide"
     cited, invalid = check_citations(answer, len(ctx.sources))
-    # Le comptage du catalogue n'a pas de texte à comparer.
-    unverified = unverified_amounts(answer, {n: s["text"] for n, s in enumerate(ctx.sources, 1) if s.get("text")})
+    unverified = unverified_amounts(answer, source_texts(ctx.sources))
     log_step(input={"question": question, "filters": ctx.filters},
              output={"answer": answer, "cited": cited, "invalid_citations": invalid, "unverified": unverified,
                      "problem": problem},
