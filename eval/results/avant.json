@@ -1,0 +1,174 @@
+{
+ "model": "openai/gpt-oss-120b",
+ "at": "2026-12-30 15:44",
+ "rows": [
+  {
+   "id": "cr2",
+   "question": "Quels sont les dirigeants de la société qui a acquis CR2 Limited ?",
+   "ok": false,
+   "missing": [
+    "HPS",
+    "Horani",
+    "Alaoui",
+    "Berrada",
+    "Aziz Horani"
+   ],
+   "wrong": [],
+   "answer": "Je n'ai pas pu terminer cette recherche.",
+   "problem": "Erreur de l'API Groq (BadRequestError)",
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"CR2 Limited\",\"query\":\"acquisition de CR2 Limited\",\"top_k\":5}",
+    "search_passages {\"company\":\"Managem\",\"query\":\"acquisition de CR2 Limited\",\"top_k\":5}",
+    "search_passages {\"company\":\"CR2 Limited\",\"query\":\"acquisition de CR2 Limited Maroc\",\"top_k\":10}"
+   ],
+   "tokens": 4056,
+   "seconds": 2.4
+  },
+  {
+   "id": "aradei",
+   "question": "Quels sont les dirigeants de l'actionnaire qui détient 34 % d'Aradei Capital ?",
+   "ok": false,
+   "missing": [
+    "Label'Vie",
+    "Hadni",
+    "Ben Amar",
+    "Hamza Bennani"
+   ],
+   "wrong": [],
+   "answer": "Je n'ai pas pu terminer cette recherche.",
+   "problem": "Erreur de l'API Groq (BadRequestError)",
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"Aradei Capital\",\"query\":\"actionnaire détient 34 % d'Aradei Capital dirigeants de l'actionnaire\",\"top_k\":5}",
+    "search_passages {\"company\":\"Aradei Capital\",\"query\":\"actionnaire détient 34% d'Aradei Capital\",\"top_k\":10}",
+    "search_passages {\"company\":\"Aradei Capital\",\"query\":\"34% actionnaire Aradei Capital\",\"top_k\":10}"
+   ],
+   "tokens": 7684,
+   "seconds": 45.5
+  },
+  {
+   "id": "almada",
+   "question": "Quelle autre société suivie a le même actionnaire principal qu'Attijariwafa bank ?",
+   "ok": false,
+   "missing": [
+    "Al Mada",
+    "Managem"
+   ],
+   "wrong": [],
+   "answer": "Je n'ai pas pu terminer cette recherche.",
+   "problem": "Erreur de l'API Groq (BadRequestError)",
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"Attijariwafa bank\",\"query\":\"actionnaire principal\",\"top_k\":5}",
+    "search_passages {\"company\":\"Attijariwafa Bank\",\"query\":\"actionnaire principal\",\"top_k\":10}",
+    "search_passages {\"company\":\"Attijaniwafa Bank\",\"query\":\"actionnaire principal\",\"top_k\":5}"
+   ],
+   "tokens": 4884,
+   "seconds": 44.6
+  },
+  {
+   "id": "oumejrane",
+   "question": "Quels sont les dirigeants de la société qui a acquis la mine d'Oumejrane ?",
+   "ok": false,
+   "missing": [
+    "Chadwick",
+    "annonc|accord|non finalis"
+   ],
+   "wrong": [],
+   "answer": "Je ne trouve aucune information dans le corpus consultable sur les dirigeants de la société qui a acquis la mine d’Oumejrane (MetalNRG PLC). Aucun passage ne mentionne les noms des dirigeants de cette société. Si vous avez besoin d’informations provenant d’une autre source, il faudra la consulter en dehors de notre corpus.",
+   "problem": null,
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"\",\"query\":\"acquisition mine Oumejrane\",\"top_k\":5}",
+    "search_passages {\"company\":\"MetalNRG PLC\",\"query\":\"dirigeants\",\"top_k\":5}"
+   ],
+   "tokens": 5907,
+   "seconds": 37.2
+  },
+  {
+   "id": "tesla",
+   "question": "Quels sont les dirigeants de la société qui a acquis Tesla ?",
+   "ok": true,
+   "missing": [],
+   "wrong": [],
+   "answer": "Je ne trouve aucune information indiquant qu’une société cotée à la Bourse de Casablanca aurait acquis Tesla. Aucun document du corpus consultable ne mentionne une telle opération d’acquisition. Si vous avez une société précise en tête, merci de me le préciser afin que je puisse rechercher les dirigeants de cette société.",
+   "problem": null,
+   "cited": [],
+   "tools": [],
+   "tokens": 801,
+   "seconds": 0.3
+  },
+  {
+   "id": "sound",
+   "question": "Qui dirige la société qui rachète Sound Energy Meridja Limited ?",
+   "ok": false,
+   "missing": [
+    "Managem",
+    "Toumi"
+   ],
+   "wrong": [],
+   "answer": "Pouvez‑vous préciser le nom exact de la société qui réalise le rachat de **Sound Energy Meridja Limited** ?  \nEn effet, je ne trouve pas d’information sous ce libellé dans notre corpus et j’ai besoin du nom exact (ou d’une orthographe alternative) pour pouvoir identifier le dirigeant de l’acquéreur.",
+   "problem": null,
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"Sound Energy Meridja Limited\",\"query\":\"qui dirige la société qui rachète Sound Energy Meridja Limited\",\"top_k\":5}"
+   ],
+   "tokens": 1685,
+   "seconds": 0.7
+  },
+  {
+   "id": "statut",
+   "question": "Où en est la cession de la mine d'Oumejrane par Managem ?",
+   "ok": true,
+   "missing": [],
+   "wrong": [],
+   "answer": "Managem a **annoncé** la cession de sa filiale — la Compagnie Minière d’Oumejrane — à MetalNRG Plc dans un communiqué de presse publié le **17 octobre 2024**. Le texte indique que les deux parties ont **signé un accord** prévoyant le transfert de 100 % des actions de la Compagnie Minière d’Oumejrane, avec un paiement de 32 millions de dollars et un paiement additionnel conditionné au prix moyen du cuivre [1].\n\nCependant, le même communiqué précise que **la transaction reste soumise à l’approbation du conseil de la concurrence au Maroc**. Aucun autre document ne mentionne la clôture effective de l’opération ou une date de finalisation.  \n\n**En résumé :** la cession est **annoncée et l’accord signé**, mais elle **n’est pas encore réalisée** ; elle attend encore les autorisations réglementaires nécessaires.",
+   "problem": null,
+   "cited": [
+    1
+   ],
+   "tools": [
+    "search_passages {\"company\":\"Managem\",\"query\":\"cession de la mine d'Oumejrane\",\"top_k\":5}"
+   ],
+   "tokens": 3437,
+   "seconds": 1.7
+  },
+  {
+   "id": "ca",
+   "question": "Quel chiffre d'affaires CR2 a-t-elle généré sur les 12 mois jusqu'en juin 2023 ?",
+   "ok": false,
+   "missing": [
+    "23,8"
+   ],
+   "wrong": [],
+   "answer": "Pouvez‑vous préciser le nom complet de la société ? Le sigle « CR2 » ne correspond pas à une des sociétés présentes dans notre corpus.",
+   "problem": null,
+   "cited": [],
+   "tools": [
+    "search_passages {\"company\":\"CR2\",\"query\":\"chiffre d'affaires 12 mois jusqu'en juin 2023\",\"top_k\":5}"
+   ],
+   "tokens": 1659,
+   "seconds": 1.7
+  },
+  {
+   "id": "nombre",
+   "question": "Combien de publications concernent Managem ?",
+   "ok": false,
+   "missing": [
+    "5"
+   ],
+   "wrong": [],
+   "answer": "Le corpus consultable comporte **4 publications** relatives à Managem : 3 communiqués de l’émetteur et 1 communiqué de l’AMMC【1】.",
+   "problem": null,
+   "cited": [
+    1
+   ],
+   "tools": [
+    "count_publications {\"companies\":[\"Managem\"]}"
+   ],
+   "tokens": 1623,
+   "seconds": 8.8
+  }
+ ]
+}

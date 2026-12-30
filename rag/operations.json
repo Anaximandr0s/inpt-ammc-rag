@@ -1,0 +1,26 @@
+[
+ {"subject": "HPS", "type": "acquiert", "object": "CR2 Limited", "detail": "100 % du capital", "stage": "completed", "dated": "2024-08-27",
+  "document_id": "doc-75ccb7bc766b566e", "page": 1, "quote": "finalisation de l’acquisition de 100% du capital de la société irlandaise CR2 Limited"},
+ {"subject": "HPS", "type": "acquiert", "object": "CR2 Limited", "detail": "100 % du capital", "stage": "announced", "dated": "2024-05-24",
+  "document_id": "doc-1e369b78ef7d97fa", "page": 1, "quote": "HPS annonce l'acquisition de 100% de CR2 Limited"},
+ {"subject": "Fintan Byrne", "type": "dirige", "object": "CR2 Limited", "detail": "CEO", "dated": "2024-05-24",
+  "document_id": "doc-1e369b78ef7d97fa", "page": 2, "quote": "Fintan Byrne, CEO de CR2"},
+
+ {"subject": "Managem", "type": "cède", "object": "Compagnie Minière d'Oumejrane", "detail": "100 % des actions", "stage": "announced", "dated": "2024-10-17",
+  "document_id": "doc-959d89584d107443", "page": 1, "quote": "signature d’un accord pour la cession de sa filiale, la Compagnie Minière d’Oumejrane, à MetalNRG Plc"},
+ {"subject": "MetalNRG Plc", "type": "acquiert", "object": "Compagnie Minière d'Oumejrane", "detail": "32 millions USD, plus un paiement conditionnel", "stage": "announced", "dated": "2024-10-17",
+  "document_id": "doc-959d89584d107443", "page": 1, "quote": "32 millions de dollars américains pour 100% des actions"},
+ {"subject": "Christopher Chadwick", "type": "dirige", "object": "MetalNRG Plc", "detail": "Directeur exécutif", "dated": "2024-10-17",
+  "document_id": "doc-959d89584d107443", "page": 1, "quote": "Christopher Chadwick, Directeur Exécutif de MetalNRG"},
+ {"subject": "Managem", "type": "cède", "object": "Compagnie Minière d'Oumejrane", "detail": "30 millions USD, plus deux compléments conditionnels", "stage": "completed", "dated": "2025-01-08",
+  "document_id": "doc-001f12b8e9cd3408", "page": 1, "quote": "finalisé la cession de la Compagnie Minière d’Oumejrane"},
+ {"subject": "Purple Hedge Resources Morocco", "type": "acquiert", "object": "Compagnie Minière d'Oumejrane", "detail": "30 millions USD, plus deux compléments conditionnels", "stage": "completed", "dated": "2025-01-08",
+  "document_id": "doc-001f12b8e9cd3408", "page": 1, "quote": "au profit de Purple Hedge Resources Morocco"},
+ {"subject": "Purple Hedge DWC", "type": "détient", "object": "Purple Hedge Resources Morocco", "detail": "100 %", "dated": "2025-01-08",
+  "document_id": "doc-001f12b8e9cd3408", "page": 1, "quote": "filiale à 100% de Purple Hedge DWC"},
+
+ {"subject": "Managem", "type": "acquiert", "object": "Sound Energy Meridja Limited", "detail": "100 % du capital", "stage": "announced", "dated": "2026-05-26",
+  "document_id": "doc-4cf671fd22736134", "page": 1, "quote": "Managem annonce l’acquisition de la totalité (100 %) du capital de Sound Energy Meridja Limited"},
+ {"subject": "Sound Energy Plc", "type": "détient", "object": "Sound Energy Meridja Limited", "detail": "100 %, avant la cession", "dated": "2026-05-26",
+  "document_id": "doc-4cf671fd22736134", "page": 1, "quote": "filiale détenue intégralement par Sound Energy Plc"}
+]

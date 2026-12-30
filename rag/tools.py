@@ -7,7 +7,8 @@ ctx.mode, ctx.rerank et ctx.sources (sources de la réponse ; le numéro cité e
 from datetime import date, datetime
 from rag.catalogue import name_key
 from rag.generation import describe
-from rag.retrieval import build_filters, matches
+from rag.graph import find_entity, walk
+from rag.retrieval import build_filters, matches, to_hit
 
 SCOPE = ("Publications du corpus consultable (au moins un document actif), hors récapitulatifs de l'AMMC. "
          "Les états financiers n'ont pas de date de publication : un filtre de dates les exclut.")
@@ -96,7 +97,10 @@ def list_publications(ctx, companies=None, date_from=None, date_to=None, reporti
 
 def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
     # Une seule société par recherche : pour comparer, le modèle doit chercher chacune séparément.
-    chosen = combine_filters(ctx, [company] if company else None)
+    try:
+        chosen = combine_filters(ctx, [company] if company else None)
+    except ValueError as error:
+        raise ValueError(f"{error} Pour une société hors de cette liste, utiliser relations.") from None
     filters = build_filters(chosen["issuers"], chosen["categories"], chosen["date_from"], chosen["date_to"], chosen["years"])
     if document_ids:
         filters["document_id"] = {"$in": list(document_ids)}
@@ -116,11 +120,50 @@ def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
     return {"passages": passages}
 
 
+# L'étape est dans le verbe et rappelée dans « warning » : sinon le modèle présente une annonce comme une opération réalisée.
+VERBS = {("acquiert", "announced"): "a annoncé l'acquisition, non confirmée ici, de", ("acquiert", "completed"): "a acquis",
+         ("cède", "announced"): "a annoncé la cession, non confirmée ici, de", ("cède", "completed"): "a cédé"}
+
+
+def relations(ctx, entity):
+    """Relations à un ou deux sauts. Une fiche AMMC ou un passage de PDF devient une source, comme ailleurs."""
+    if not ctx.db.row("select to_regclass('relations') as found")["found"]:
+        raise ValueError("Graphe non construit dans cet environnement. Utiliser search_passages.")
+    start = find_entity(ctx.db, entity)
+    rows = walk(ctx.db, start["id"], combine_filters(ctx))
+    passages = {p["chunk_id"]: p for p in ctx.db.rows(
+        "select * from active_passages where chunk_id = any(%s)", ([r["chunk_id"] for r in rows if r["chunk_id"]],))}
+    issuers = {i["id"]: i for i in ctx.db.rows("select id, name, fetched_at from issuers")}
+    found, pending = [], []
+    done = {(r["subject_id"], r["type"], r["object_id"]) for r in rows if r["stage"] == "completed"}
+    for row in rows:
+        if row["stage"] == "announced" and (row["subject_id"], row["type"], row["object_id"]) in done:
+            continue                         # la réalisation remplace l'annonce
+        field, value = ("chunk_id", row["chunk_id"]) if row["chunk_id"] else ("profile_of", row["issuer_id"])
+        known = [s.get(field) for s in ctx.sources]
+        if value not in known:
+            issuer = issuers.get(row["issuer_id"])
+            ctx.sources.append({"kind": "passage", **to_hit(passages[value], None)} if row["chunk_id"] else
+                               {"kind": "profile", "profile_of": value, "issuer": issuer["name"], "at": issuer["fetched_at"]})
+            known.append(value)
+        line = {"relation": f"{row['subject']} {VERBS.get((row['type'], row['stage']), row['type'])} {row['object']}", "detail": row["detail"],
+                "date": row["dated"], "source": known.index(value) + 1}
+        found.append({k: v for k, v in line.items() if v is not None})
+        if row["stage"] == "announced" and row["hop"] == 1:
+            pending.append(f"{line['relation']} ({row['dated']:%d/%m/%Y})" if row["dated"] else line["relation"])
+    warning = {"warning": "À préciser dans la réponse : opération seulement annoncée, réalisation non confirmée dans le "
+                          "corpus. " + " ; ".join(pending)} if pending else {}
+    return {"start": start["name"], **warning, "relations": found,
+            "reading": "« dirige » = dirigeant ; « administre » = membre du conseil, à ne pas présenter comme dirigeant. "
+                       "Reprendre noms et fonctions tels quels. Citer entre crochets le numéro « source » du lien utilisé."}
+
+
 # Ce que notre code accepte d'exécuter.
 FUNCTIONS = {
     "count_publications": count_publications,
     "list_publications": list_publications,
     "search_passages": search_passages,
+    "relations": relations,
 }
 
 # Ce que le modèle voit : un nom, une description, des paramètres (JSON Schema). Jamais le code.
@@ -151,4 +194,9 @@ TOOLS = [
          query={"type": "string", "description": "Ce qu'on cherche, avec la société et la période"},
          company={"type": "string", "description": "Nom d'une seule société"},
          document_ids={"type": "array", "items": {"type": "string"}, "description": "Chercher dans ces documents seulement"},
-         top_k={"type": "integer", "description": "1 à 6, 4 par défaut"})]
+         top_k={"type": "integer", "description": "1 à 6, 4 par défaut"}),
+    tool("relations", "Liens entre sociétés, personnes et opérations : qui dirige, administre, détient, acquiert ou cède. "
+                      "Suit deux liens d'un coup : société achetée, puis acheteur, puis dirigeants de l'acheteur. "
+                      "À utiliser en premier pour « dirigeants de la société qui a acquis X » ou « même actionnaire que X ».",
+         required=["entity"],
+         entity={"type": "string", "description": "Une seule société, personne ou mine : le nom connu dans la question"})]

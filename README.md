@@ -68,6 +68,7 @@ select version_id, result->'seconds' as durees from jobs order by id desc limit 
 | `rag/catalogue.py` | enregistrer une société ou un fichier, créer un job, retirer, restaurer |
 | `rag/worker.py` | traiter la file, reprendre après une panne, activer une version |
 | `rag/retrieval.py` | chercher, en ne gardant que les versions actives |
+| `rag/graph.py`, `rag/operations.json` | graphe de relations : `python -m rag.graph` le reconstruit (dev, sans embedding) |
 | `rag/ammc.py`, `rag/bootstrap.py` | synchronisation AMMC, import initial |
 
 ## Tests

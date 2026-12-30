@@ -178,3 +178,29 @@ create table if not exists public.embedding_usage (
     at          timestamptz not null default now()
 );
 alter table public.embedding_usage enable row level security;
+
+-- Graphe de relations, construit par « python -m rag.graph ». Une relation = deux entités et une preuve.
+create table if not exists entities (
+    id        bigint generated always as identity primary key,
+    name      text not null,
+    key       text not null unique,                     -- name_key(name) : une seule entité par nom
+    aliases   text[] not null default '{}',
+    issuer_id integer references issuers(id)
+);
+create table if not exists relations (
+    id          bigint generated always as identity primary key,
+    subject_id  bigint not null references entities(id) on delete cascade,
+    type        text not null check (type in ('dirige', 'administre', 'détient', 'acquiert', 'cède')),
+    object_id   bigint not null references entities(id) on delete cascade,
+    detail      text,                                   -- fonction, pourcentage, montant
+    stage       text check (stage in ('announced', 'completed')),
+    dated       date,
+    issuer_id   integer references issuers(id) on delete cascade,      -- preuve : fiche AMMC de cette société…
+    document_id text references documents(id) on delete cascade,       -- … ou citation dans un document
+    page        integer,
+    quote       text,
+    check ((issuer_id is not null and document_id is null)
+        or (issuer_id is null and document_id is not null and page is not null and quote is not null))
+);
+create index if not exists relations_subject on relations(subject_id);
+create index if not exists relations_object on relations(object_id);
