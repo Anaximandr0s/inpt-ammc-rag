@@ -6,6 +6,7 @@ V2 : router → (chitchat : le LLM répond sans chercher) ou (clarify : demander
 from time import perf_counter
 from rag.generation import chat_answer, rag_answer, ABSTAIN
 from rag.router import route_message
+from rag.amounts import unverified_amounts
 from rag.citations import check_citations, is_abstention
 from rag.tracing import observe, log_step, current_trace_url
 
@@ -38,7 +39,7 @@ def rag_turn(question, history, retriever, llm, top_k=5, mode="dense", filters=N
         decision = {"route": "question", "query": query, "source": "v1", "usage": usage}
     after_route = perf_counter()
 
-    hits, answer_usage, cited, invalid = [], {}, [], []
+    hits, answer_usage, cited, invalid, unverified = [], {}, [], [], []
     after_search = after_route
     if decision["route"] == "chitchat":
         try:
@@ -54,20 +55,21 @@ def rag_turn(question, history, retriever, llm, top_k=5, mode="dense", filters=N
         after_search = perf_counter()
         answer, answer_usage = rag_answer(decision["query"], hits, llm)
         cited, invalid = check_citations(answer, len(hits))
+        unverified = unverified_amounts(answer, {n: hit["text"] for n, hit in enumerate(hits, 1)})
     end = perf_counter()
 
     searched = decision["route"] in ("question", "followup")
     abstained = searched and not cited and is_abstention(answer)
     unsupported = searched and not abstained and not cited     # réponse sans aucune source valide
     log_step(output={"answer": answer, "route": decision["route"], "query": decision["query"],
-                     "cited": cited, "invalid_citations": invalid, "abstained": abstained,
+                     "cited": cited, "invalid_citations": invalid, "unverified": unverified, "abstained": abstained,
                      "unsupported": unsupported})
     if invalid:
         log_step(level="WARNING", status_message=f"citations invalides : {invalid}")
     new_history = history + [{"role": "user", "content": question},
                              {"role": "assistant", "content": answer}]
     return {"answer": answer, "hits": hits, "standalone": decision["query"] or question,
-            "route": decision["route"], "cited": cited, "invalid_citations": invalid,
+            "route": decision["route"], "cited": cited, "invalid_citations": invalid, "unverified": unverified,
             "abstained": abstained, "unsupported": unsupported, "history": new_history[-6:],
             "trace_url": current_trace_url(),
             "diagnostics": {"route": decision["route"], "route_source": decision["source"],

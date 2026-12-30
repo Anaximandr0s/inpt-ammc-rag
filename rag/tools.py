@@ -144,11 +144,13 @@ def relations(ctx, entity):
         if value not in known:
             issuer = issuers.get(row["issuer_id"])
             ctx.sources.append({"kind": "passage", **to_hit(passages[value], None)} if row["chunk_id"] else
-                               {"kind": "profile", "profile_of": value, "issuer": issuer["name"], "at": issuer["fetched_at"]})
+                               {"kind": "profile", "profile_of": value, "issuer": issuer["name"], "at": issuer["fetched_at"], "text": ""})
             known.append(value)
         line = {"relation": f"{row['subject']} {VERBS.get((row['type'], row['stage']), row['type'])} {row['object']}", "detail": row["detail"],
                 "date": row["dated"], "source": known.index(value) + 1}
         found.append({k: v for k, v in line.items() if v is not None})
+        if not row["chunk_id"]:              # texte de la fiche, pour vérifier les pourcentages cités
+            ctx.sources[line["source"] - 1]["text"] += f"{line['relation']} : {row['detail'] or ''}\n"
         if row["stage"] == "announced" and row["hop"] == 1:
             pending.append(f"{line['relation']} ({row['dated']:%d/%m/%Y})" if row["dated"] else line["relation"])
     warning = {"warning": "À préciser dans la réponse : opération seulement annoncée, réalisation non confirmée dans le "

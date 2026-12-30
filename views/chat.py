@@ -76,6 +76,12 @@ def source_line(hit):
     return " · ".join(parts)
 
 
+def warn_unverified(result):
+    for item in result.get("unverified", []):         # absent d'une conversation ouverte avant la mise à jour
+        names = ", ".join(f"[{n}]" for n in item["sources"])
+        st.warning(f"{item['amount']} : introuvable dans {names}, à vérifier.".replace("$", r"\$"), icon=":material/warning:")
+
+
 def show_answer(turn, result):
     st.markdown((result["answer"] or "_Réponse vide du modèle._").replace("$", r"\$"))
     hits, cited = result["hits"], result["cited"]
@@ -83,6 +89,7 @@ def show_answer(turn, result):
         st.warning(f"Citations sans passage correspondant : {result['invalid_citations']}", icon=":material/warning:")
     if result["unsupported"]:
         st.warning("Réponse sans citation : à vérifier dans les passages.", icon=":material/warning:")
+    warn_unverified(result)
     if cited:
         sources = {}                     # un document = une ligne, même cité plusieurs fois
         for n in cited:
@@ -118,6 +125,7 @@ def show_agent_answer(result):
     elif not result["cited"]:
         reason = "Aucune source citée" if result["steps"] else "Aucun outil utilisé"
         st.warning(f"{reason} : cette réponse ne s'appuie sur aucune preuve.", icon=":material/warning:")
+    warn_unverified(result)
     if result["cited"]:
         with st.container(border=True):
             for n in result["cited"]:

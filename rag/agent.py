@@ -5,6 +5,7 @@ from datetime import date
 from time import perf_counter
 from types import SimpleNamespace
 from groq import APIError
+from rag.amounts import unverified_amounts
 from rag.citations import check_citations
 from rag.tools import FUNCTIONS, TOOLS
 from rag.tracing import current_trace_url, log_step, observe
@@ -97,11 +98,14 @@ def agent_turn(question, history, db, retriever, llm, filters=None, mode="dense"
     if not answer:
         answer, problem = "Je n'ai pas pu terminer cette recherche.", problem or "Réponse vide"
     cited, invalid = check_citations(answer, len(ctx.sources))
+    # Le comptage du catalogue n'a pas de texte à comparer.
+    unverified = unverified_amounts(answer, {n: s["text"] for n, s in enumerate(ctx.sources, 1) if s.get("text")})
     log_step(input={"question": question, "filters": ctx.filters},
-             output={"answer": answer, "cited": cited, "invalid_citations": invalid, "problem": problem},
+             output={"answer": answer, "cited": cited, "invalid_citations": invalid, "unverified": unverified,
+                     "problem": problem},
              metadata={"llm_calls": turn, "tool_calls": len(steps), "tokens": tokens})
     new_history = history + [{"role": "user", "content": question}, {"role": "assistant", "content": answer}]
     return {"answer": answer, "sources": ctx.sources, "cited": cited, "invalid_citations": invalid,
-            "problem": problem, "steps": steps,
+            "unverified": unverified, "problem": problem, "steps": steps,
             "history": new_history[-6:], "trace_url": current_trace_url(), "llm_calls": turn, "tokens": tokens,
             "seconds": round(perf_counter() - start, 1)}
