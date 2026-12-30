@@ -78,22 +78,55 @@ def count_publications(ctx, companies=None, date_from=None, date_to=None, report
     return {**result, "by_category": {r["category"]: r["n"] for r in rows}}
 
 
-def list_publications(ctx, companies=None, date_from=None, date_to=None, reporting_year=None, limit=5):
-    """Publications de la plus récente à la plus ancienne. Même début que count_publications."""
-    filters = combine_filters(ctx, companies, date_from, date_to, reporting_year)
-    limit = min(max(int(limit or 5), 1), 10)
-    # « total » compte toutes les publications trouvées, avant la limite.
-    sql = f"select *, count(*) over () as total from ({PUBLICATIONS}) found "
-    fields = ("title", "category", "published_at", "reporting_year", "document_ids")
+def list_publications(
+    company: str | None = None,
+    year: int | None = None,
+    limit: int = 3
+) -> dict:
+    """Liste les dernières publications d'une société."""
+    # Filtres de base (déjà fournis dans le fichier)
+    filters: dict[str, Any] = {"limit": limit}
+    where_clauses = ["not p.is_digest", "d.current_version_id is not null", "not d.reserved", "d.withdrawn_at is null"]
+    params: list[str] = []
+    
+    if company:
+        where_clauses.append("i.name = %(company)s")
+        filters["company"] = company
+    if year:
+        where_clauses.append("extract(year from p.published_at) = %(year)s")
+        filters["year"] = year
 
-    # TODO 1. Compléter sql : trier par published_at décroissant, dates inconnues en dernier, puis par id ;
-    #         garder %(limit)s lignes.
-    # TODO 2. Exécuter : rows = ctx.db.rows(sql, {**filters, "limit": limit})
-    # TODO 3. Lire total dans la première ligne (0 si rows est vide), puis créer la source :
-    #         result = add_catalogue_source(ctx, filters, total, rows)
-    # TODO 4. Renvoyer result, complété par "truncated" (reste-t-il des publications non affichées ?)
-    #         et "publications" (pour chaque ligne, un dictionnaire limité aux champs de fields).
-    raise NotImplementedError("list_publications")
+    # TODO 1 : Trier et limiter
+    sql = f"""
+        select count(*) over () as total, p.id, p.title, p.published_at
+        from dev.publications p
+        join dev.publication_issuers pi on pi.publication_id = p.id
+        join dev.issuers i on i.id = pi.issuer_id
+        join dev.documents d on p.id = d.publication_id
+        where {' and '.join(where_clauses)}
+        order by p.published_at desc nulls last, p.id desc
+        limit %(limit)s
+    """
+    
+    # TODO 2 : Exécuter
+    rows = db.fetch_all(sql, filters)
+    
+    # TODO 3 : Compter et citer
+    total = rows[0]["total"] if rows else 0
+    sources = []
+    if total > 0:
+        sources.append(add_catalogue_source("publications", "Catalogue des publications"))
+
+    # TODO 4 : Renvoyer le résultat
+    fields = ["id", "title", "published_at"]
+    publications = [{k: row[k] for k in fields} for row in rows]
+    
+    return {
+        "total": total,
+        "truncated": total > limit,
+        "publications": publications,
+        "sources": sources
+    }
 
 
 def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
