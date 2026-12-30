@@ -153,8 +153,11 @@ def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
 
 # Ce que notre code accepte d'exécuter.
 # TODO 6. Enregistrer list_publications.
-FUNCTIONS = {"search_passages": search_passages, "count_publications": count_publications}
-
+FUNCTIONS = {
+    "count_publications": count_publications,
+    "list_publications": list_publications,
+    "search_passages": search_passages,
+}
 # Ce que le modèle voit : un nom, une description, des paramètres (JSON Schema). Jamais le code.
 # Peu de paramètres : à l'essai, le modèle ajoutait des filtres non demandés et ratait des documents.
 def tool(name, description, required=(), **parameters):
@@ -172,7 +175,22 @@ TOOLS = [
     tool("count_publications", "Compte les publications du corpus, au total et par type. Ne donne ni montant, ni "
                                "effectif, ni aucun chiffre écrit dans un document : pour cela, search_passages.",
          **CATALOGUE_FILTERS),
-    # TODO 5. Décrire list_publications : son nom, à quoi il sert, **CATALOGUE_FILTERS et un paramètre limit (integer).
+        {
+        "type": "function",
+        "function": {
+            "name": "list_publications",
+            "description": "Liste les dernières publications d'une société, avec leur titre et leur date. À utiliser quand l'utilisateur demande 'quelles sont les publications', 'liste-moi' ou 'les dernières'.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "company": {"type": "string", "description": "Nom de la société"},
+                    "year": {"type": "integer", "description": "Année (optionnel)"},
+                    "limit": {"type": "integer", "description": "Nombre maximum de résultats à renvoyer (défaut 3)"}
+                },
+                "required": ["company"]
+            }
+        }
+    },
     tool("search_passages", "Cherche des extraits de PDF. Pour un chiffre, un fait, une explication. "
                             "Pour comparer deux sociétés, faire deux recherches.",
          required=["query"],
