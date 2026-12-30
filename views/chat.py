@@ -134,6 +134,10 @@ def show_agent_answer(result):
                     url = source["source_url"] or ""
                     title = f"[{source['title']}]({url}#page={source['pages'][0]})" if url.startswith("https://") else source["title"]
                     st.markdown(f"**[{n}]** {title}  \n:gray[{source['issuer'] or 'AMMC'} · {source_line(source)}]")
+                elif source["kind"] == "calculation":
+                    inputs = "".join(f"[{i}]" for i in source["inputs"])
+                    st.markdown(f"**[{n}]** Calcul, {source['label']} : {source['formula']} = {source['result']}  \n"
+                                f":gray[Chiffres de {inputs}]".replace("$", r"\$"))
                 elif source["kind"] == "profile":
                     day = f"  \n:gray[Relevée le {source['at']:%d/%m/%Y}]" if source["at"] else ""
                     st.markdown(f"**[{n}]** Fiche AMMC de {source['issuer']}{day}")

@@ -70,6 +70,7 @@ select version_id, result->'seconds' as durees from jobs order by id desc limit 
 | `rag/retrieval.py` | chercher, en ne gardant que les versions actives |
 | `rag/graph.py`, `rag/operations.json` | graphe de relations : `python -m rag.graph` le reconstruit (dev, sans embedding) |
 | `rag/amounts.py` | vérifier que chaque chiffre cité figure dans sa source ; `python -m eval.amounts` mesure ce contrôle |
+| `rag/calculation.py` | évolution, écart ou part calculés par Python, avec contrôle des sources, unités et périodes |
 | `rag/ammc.py`, `rag/bootstrap.py` | synchronisation AMMC, import initial |
 
 ## Tests

@@ -5,6 +5,7 @@ Ajouter un outil = 1) écrire une fonction, 2) la décrire dans TOOLS, 3) l'ajou
 Chaque fonction reçoit ctx, préparé par agent.py : ctx.db, ctx.retriever, ctx.filters (filtres de la page),
 ctx.mode, ctx.rerank et ctx.sources (sources de la réponse ; le numéro cité est la position dans la liste)."""
 from datetime import date, datetime
+from rag.calculation import compute
 from rag.catalogue import name_key
 from rag.generation import describe
 from rag.graph import find_entity, walk
@@ -160,12 +161,22 @@ def relations(ctx, entity):
                        "Reprendre noms et fonctions tels quels. Citer entre crochets le numéro « source » du lien utilisé."}
 
 
+def calculate(ctx, operation, label, first, second):
+    """Le résultat devient une source : il se cite, et son chiffre est vérifié comme les autres."""
+    done = compute(operation, first, second, ctx.sources)
+    used = sorted({int(first["source"]), int(second["source"])})
+    ctx.sources.append({"kind": "calculation", "label": label, **done, "inputs": used,
+                        "text": f"{done['formula']} = {done['result']}"})
+    return {"source": len(ctx.sources), **done, "inputs": used}
+
+
 # Ce que notre code accepte d'exécuter.
 FUNCTIONS = {
     "count_publications": count_publications,
     "list_publications": list_publications,
     "search_passages": search_passages,
     "relations": relations,
+    "calculate": calculate,
 }
 
 # Ce que le modèle voit : un nom, une description, des paramètres (JSON Schema). Jamais le code.
@@ -181,6 +192,12 @@ CATALOGUE_FILTERS = {
     "date_to": {"type": "string", "description": "Publié jusqu'au, AAAA-MM-JJ"},
     "reporting_year": {"type": "integer", "description": "Exercice des états financiers uniquement. "
                                                          "Pour « publié en 2026 », utiliser les dates."}}
+
+VALUE = {"type": "object", "required": ["value", "unit", "period", "source"], "properties": {
+    "value": {"type": "string", "description": "Nombre tel qu'écrit dans la source : « 1 442 », « -109 »"},
+    "unit": {"type": "string", "description": "Unité avec son échelle : « MDH », « millions USD », « % »"},
+    "period": {"type": "string", "description": "« 2025 », « S1 2025 », « T3 2025 » ou « 30/06/2025 »"},
+    "source": {"type": "integer", "description": "Numéro de la source où figure ce nombre"}}}
 
 TOOLS = [
     tool("count_publications", "Compte les publications du corpus, au total et par type. Ne donne ni montant, ni "
@@ -201,4 +218,12 @@ TOOLS = [
                       "Suit deux liens d'un coup : société achetée, puis acheteur, puis dirigeants de l'acheteur. "
                       "À utiliser en premier pour « dirigeants de la société qui a acquis X » ou « même actionnaire que X ».",
          required=["entity"],
-         entity={"type": "string", "description": "Une seule société, personne ou mine : le nom connu dans la question"})]
+         entity={"type": "string", "description": "Une seule société, personne ou mine : le nom connu dans la question"}),
+    tool("calculate", "Calcule une évolution en %, un écart ou une part à partir de deux chiffres déjà trouvés par "
+                      "search_passages. Refuse des unités ou périodes différentes. À appeler après la recherche.",
+         required=["operation", "label", "first", "second"],
+         operation={"type": "string", "enum": ["evolution", "ecart", "part"],
+                    "description": "evolution : de first (ancien) à second (récent), en %. ecart : second moins first. "
+                                   "part : first divisé par second, en %"},
+         label={"type": "string", "description": "Ce qui est calculé : « chiffre d'affaires de Managem »"},
+         first=VALUE, second=VALUE)]
