@@ -78,55 +78,20 @@ def count_publications(ctx, companies=None, date_from=None, date_to=None, report
     return {**result, "by_category": {r["category"]: r["n"] for r in rows}}
 
 
-def list_publications(
-    company: str | None = None,
-    year: int | None = None,
-    limit: int = 3
-) -> dict:
-    """Liste les dernières publications d'une société."""
-    # Filtres de base (déjà fournis dans le fichier)
-    filters: dict[str, Any] = {"limit": limit}
-    where_clauses = ["not p.is_digest", "d.current_version_id is not null", "not d.reserved", "d.withdrawn_at is null"]
-    params: list[str] = []
-    
-    if company:
-        where_clauses.append("i.name = %(company)s")
-        filters["company"] = company
-    if year:
-        where_clauses.append("extract(year from p.published_at) = %(year)s")
-        filters["year"] = year
-
-    # TODO 1 : Trier et limiter
-    sql = f"""
-        select count(*) over () as total, p.id, p.title, p.published_at
-        from dev.publications p
-        join dev.publication_issuers pi on pi.publication_id = p.id
-        join dev.issuers i on i.id = pi.issuer_id
-        join dev.documents d on p.id = d.publication_id
-        where {' and '.join(where_clauses)}
-        order by p.published_at desc nulls last, p.id desc
-        limit %(limit)s
-    """
-    
-    # TODO 2 : Exécuter
-    rows = db.fetch_all(sql, filters)
-    
-    # TODO 3 : Compter et citer
+def list_publications(ctx, companies=None, date_from=None, date_to=None, reporting_year=None, limit=5):
+    """Publications de la plus récente à la plus ancienne. Même début que count_publications."""
+    filters = combine_filters(ctx, companies, date_from, date_to, reporting_year)
+    limit = min(max(int(limit or 5), 1), 10)
+    # « total » compte toutes les publications trouvées, avant la limite.
+    sql = f"select *, count(*) over () as total from ({PUBLICATIONS}) found " \
+          f"order by published_at desc nulls last, id limit %(limit)s"
+    rows = ctx.db.rows(sql, {**filters, "limit": limit})
     total = rows[0]["total"] if rows else 0
-    sources = []
-    if total > 0:
-        sources.append(add_catalogue_source("publications", "Catalogue des publications"))
-
-    # TODO 4 : Renvoyer le résultat
-    fields = ["id", "title", "published_at"]
-    publications = [{k: row[k] for k in fields} for row in rows]
-    
-    return {
-        "total": total,
-        "truncated": total > limit,
-        "publications": publications,
-        "sources": sources
-    }
+    result = add_catalogue_source(ctx, filters, total, rows)
+    fields = ("title", "category", "published_at", "reporting_year", "document_ids")
+    return {**result,
+            "truncated": total > limit,
+            "publications": [{k: row[k] for k in fields} for row in rows]}
 
 
 def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
@@ -152,12 +117,12 @@ def search_passages(ctx, query, company=None, document_ids=None, top_k=4):
 
 
 # Ce que notre code accepte d'exécuter.
-# TODO 6. Enregistrer list_publications.
 FUNCTIONS = {
     "count_publications": count_publications,
     "list_publications": list_publications,
     "search_passages": search_passages,
 }
+
 # Ce que le modèle voit : un nom, une description, des paramètres (JSON Schema). Jamais le code.
 # Peu de paramètres : à l'essai, le modèle ajoutait des filtres non demandés et ratait des documents.
 def tool(name, description, required=(), **parameters):
@@ -171,26 +136,15 @@ CATALOGUE_FILTERS = {
     "date_to": {"type": "string", "description": "Publié jusqu'au, AAAA-MM-JJ"},
     "reporting_year": {"type": "integer", "description": "Exercice des états financiers uniquement. "
                                                          "Pour « publié en 2026 », utiliser les dates."}}
+
 TOOLS = [
     tool("count_publications", "Compte les publications du corpus, au total et par type. Ne donne ni montant, ni "
                                "effectif, ni aucun chiffre écrit dans un document : pour cela, search_passages.",
          **CATALOGUE_FILTERS),
-        {
-        "type": "function",
-        "function": {
-            "name": "list_publications",
-            "description": "Liste les dernières publications d'une société, avec leur titre et leur date. À utiliser quand l'utilisateur demande 'quelles sont les publications', 'liste-moi' ou 'les dernières'.",
-            "parameters": {
-                "type": "object",
-                "properties": {
-                    "company": {"type": "string", "description": "Nom de la société"},
-                    "year": {"type": "integer", "description": "Année (optionnel)"},
-                    "limit": {"type": "integer", "description": "Nombre maximum de résultats à renvoyer (défaut 3)"}
-                },
-                "required": ["company"]
-            }
-        }
-    },
+    tool("list_publications", "Liste les publications les plus récentes d'une société : titre, date, type, exercice. "
+                              "Pour « quelles sont les publications », « les dernières ». Ne compte pas : count_publications.",
+         **CATALOGUE_FILTERS,
+         limit={"type": "integer", "description": "Nombre de publications à renvoyer, 1 à 10, 5 par défaut"}),
     tool("search_passages", "Cherche des extraits de PDF. Pour un chiffre, un fait, une explication. "
                             "Pour comparer deux sociétés, faire deux recherches.",
          required=["query"],
