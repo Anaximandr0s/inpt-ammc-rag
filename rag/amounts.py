@@ -75,6 +75,16 @@ def is_supported(claimed, text):
     return any(same_amount(claimed, known) for known in find_amounts(text)) or in_table(claimed, text)
 
 
+def source_texts(sources):
+    """{numéro: texte à comparer}. Une citation vaut pour tous les passages retrouvés du même document : le modèle cite
+    souvent le passage voisin de celui qui contient le chiffre. Une source sans texte (comptage) est ignorée."""
+    texts = {}
+    for source in sources:
+        if source.get("doc_id"):
+            texts[source["doc_id"]] = f"{texts.get(source['doc_id'], '')}\n{source['text']}"
+    return {n: texts.get(source.get("doc_id"), source.get("text")) for n, source in enumerate(sources, 1) if source.get("text")}
+
+
 def unverified_amounts(answer, sources):
     """sources = {numéro: texte}. Renvoie les montants absents des sources citées dans la même phrase
     (à défaut, de toutes les sources citées) : [{"amount": "35 millions de dollars", "sources": [1]}]."""

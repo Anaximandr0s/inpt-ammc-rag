@@ -1,7 +1,7 @@
 """Vérification des chiffres cités. Extraits réels de communiqués ; aucun appel réseau."""
 from types import SimpleNamespace
 import pytest
-from rag.amounts import find_amounts, unverified_amounts
+from rag.amounts import find_amounts, source_texts, unverified_amounts
 from rag.conversation import rag_turn
 from test_agent import FakeLLM
 from test_app import app                                                     # fixture de la page
@@ -54,6 +54,16 @@ def test_amount_is_checked_in_the_source_of_its_sentence():
     assert missing("Prix : 32 millions de dollars [2]. Marge de 53 % [2].", OUMEJRANE, MANAGEM) == ["32 millions de dollars"]
     assert missing("Prix : 32 millions de dollars.\n\nSource : [1]", OUMEJRANE) == []   # citation en fin de réponse
     assert missing("Prix : 35 millions de dollars.", OUMEJRANE) == []                  # sans citation : autre avertissement
+
+
+def test_citation_covers_the_other_passages_of_its_document():
+    sources = [{"doc_id": "a", "text": "Managem annonce la cession."}, {"doc_id": "a", "text": OUMEJRANE},
+               {"doc_id": "b", "text": MANAGEM}, {"kind": "catalogue", "total": 4}]
+    texts = source_texts(sources)
+    assert sorted(texts) == [1, 2, 3]
+    assert unverified_amounts("Prix : 32 millions de dollars [1].", texts) == []          # passage voisin
+    assert unverified_amounts("Prix : 35 millions de dollars [1].", texts)
+    assert unverified_amounts("Prix : 32 millions de dollars [3].", texts)                # autre document
 
 
 def test_classic_rag_reports_wrong_amounts():
